@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Standard Calculator</title>
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #f3f4f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        
+        .top-navbar { position: absolute; top: 0; left: 0; width: 100%; background: #ffffff; padding: 10px 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: flex-end; align-items: center; z-index: 500; }
+        .account-menu-container { position: relative; }
+        .nav-btn { background: #4b5563; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 500; }
+        
+        .account-dropdown { display: none; position: absolute; top: 40px; right: 0; background: white; width: 280px; padding: 20px; border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.15); border: 1px solid #e5e7eb; }
+        .account-dropdown h3 { margin: 0 0 15px 0; font-size: 1.1rem; color: #1f2937; }
+        .dropdown-form input { width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.9rem; color: #000; background: #fff; }
+        .dropdown-form button { width: 100%; padding: 8px; margin-bottom: 5px; font-size: 0.9rem; border-radius: 4px; }
+        
+        .calculator { background-color: #1f2937; padding: 20px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); width: 340px; transition: width 0.3s ease; margin-top: 50px; }
+        .display { background-color: #374151; color: #ffffff; font-size: 2rem; text-align: right; padding: 15px; border-radius: 8px; margin-bottom: 20px; min-height: 70px; word-wrap: break-word; word-break: break-all; }
+        .main-layout { display: flex; gap: 12px; }
+        .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex-grow: 1; }
+        
+        .expansion-panel { display: none; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #111827; padding: 10px; border-radius: 8px; animation: slideIn 0.3s ease forwards; }
+        @keyframes slideIn { from { opacity: 0; transform: scaleX(0.8); } to { opacity: 1; transform: scaleX(1); } }
+        
+        button { padding: 18px 12px; font-size: 1.2rem; border: none; border-radius: 8px; cursor: pointer; background-color: #4b5563; color: white; transition: background 0.1s; }
+        button:active { filter: brightness(0.8); }
+        button.operator { background-color: #f59e0b; }
+        button.clear { background-color: #ef4444; }
+        button.equal { background-color: #10b981; }
+        button.more-btn { background-color: #3b82f6; font-size: 0.95rem; font-weight: bold; }
+        
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 1000; }
+        .modal { background: white; padding: 30px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3); color: #000; }
+        .plan-selectors { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+        .plan-option { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .plan-option input { width: auto; margin-right: 10px; }
+        .plan-option.selected { border-color: #10b981; background-color: #f0fdf4; }
+        .pricing-box { background: #f9fafb; border: 1px solid #e5e7eb; padding: 15px; border-radius: 8px; margin-bottom: 15px; text-align: left; }
+        .total-price { border-top: 2px dashed #d1d5db; padding-top: 8px; margin-top: 8px; color: #10b981; font-size: 1.3rem; font-weight: bold; display: flex; justify-content: space-between;}
+        
+        .form-group { margin-bottom: 12px; text-align: left; }
+        .form-group label { display: block; font-size: 0.85rem; color: #4b5563; margin-bottom: 4px; font-weight: 600; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 1rem; color: #000; background: #fff; }
+        .inline-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .pay-btn { background: #10b981; color: white; width: 100%; padding: 14px; font-size: 1.1rem; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; margin-top: 10px; }
+        
+        /* PARODY DISCLAIMER TEXT STYLING */
+        .parody-disclaimer { display: block; font-size: 0.75rem; color: #ef4444; margin-top: 8px; font-weight: 500; font-style: italic; text-align: center; }
+
+        .bladepay-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #ffffff; z-index: 2000; flex-direction: column; justify-content: center; align-items: center; }
+        .bladepay-logo { font-size: 1.8rem; font-weight: 800; color: #3399cc; letter-spacing: -1px; margin-bottom: 30px; }
+        .bladepay-logo span { color: #111; }
+        .spinner { width: 50px; height: 50px; border: 4px solid #e2e8f0; border-top: 4px solid #3399cc; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .success-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #5f259f; z-index: 3000; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center; }
+        .success-checkmark { width: 100px; height: 100px; background: #fff; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; }
+        .success-checkmark svg { width: 55px; height: 55px; fill: none; stroke: #10b981; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: drawTick 0.4s 0.4s ease-out forwards; }
+        @keyframes drawTick { to { stroke-dashoffset: 0; } }
+        .success-overlay h1 { font-size: 2.2rem; margin: 10px 0; }
+        .loading-text { font-style: italic; color: #6b7280; font-size: 0.85rem; display: none; margin-top: 4px; }
+
+        /* BRANDING CORNER LAYOUT */
+        .branding-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 100; }
+        .watermark { font-size: 0.85rem; color: #9ca3af; font-weight: 500; letter-spacing: 0.5px; pointer-events: none; margin-right: 2px; }
+        .linktree-btn { display: inline-flex; align-items: center; background-color: #254f1a; color: #ffffff; text-decoration: none; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.3px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: transform 0.2s, background-color 0.2s; }
+        .linktree-btn:hover { background-color: #1e3f15; transform: translateY(-1px); }
+        .linktree-btn svg { width: 14px; height: 14px; fill: currentColor; margin-right: 6px; }
+    </style>
+</head>
+<body>
+
+    <div class="top-navbar">
+        <div class="account-menu-container">
+            <button class="nav-btn" id="accountMenuBtn" onclick="toggleAccountDropdown()">Accounts & Subs ▾</button>
+            <div class="account-dropdown" id="accountDropdown">
+                <div id="loggedOutView">
+                    <h3>Premium Sync Portal</h3>
+                    <div class="dropdown-form">
+                        <input type="text" id="authUserId" placeholder="Create or Enter User ID">
+                        <input type="password" id="authPassword" placeholder="Enter Password">
+                        <button class="nav-btn" style="background:#10b981;" onclick="sendDatabaseRequest('login')">Log In</button>
+                        <button class="nav-btn" style="background:#3b82f6;" onclick="sendDatabaseRequest('register')">Register Account</button>
+                        <div class="loading-text" id="authLoading">Connecting to database...</div>
+                    </div>
+                </div>
+                <div id="loggedInView" style="display:none;">
+                    <h3 id="welcomeUserText">Welcome, User</h3>
+                    <p style="font-size:0.9rem; color:#4b5563;">Status: <b id="subStatusText" style="color:#10b981;">Active</b></p>
+                    <div class="dropdown-form" style="margin-top:15px;">
+                        <button id="cancelSubBtn" class="nav-btn" style="background:#ef4444;" onclick="sendDatabaseRequest('cancel')">Cancel Subscription</button>
+                        <button class="nav-btn" style="background:#6b7280;" onclick="logOut()">Log Out</button>
+                        <div class="loading-text" id="cancelLoading">Updating remote sheet rows...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="calculator" id="calcContainer">
+        <div class="display" id="display">0</div>
+        <div class="main-layout">
+            <div class="buttons">
+                <button class="clear" onclick="clearDisplay()">C</button>
+                <button onclick="appendValue('/')">/</button>
+                <button onclick="appendValue('*')">*</button>
+                <button class="more-btn" onclick="triggerExpansionPaywall()">More</button>
+                
+                <button onclick="appendValue('7')">7</button>
+                <button onclick="appendValue('8')">8</button>
+                <button onclick="appendValue('9')">9</button>
+                <button class="operator" onclick="appendValue('+')">+</button>
+                
+                <button onclick="appendValue('4')">4</button>
+                <button onclick="appendValue('5')">5</button>
+                <button onclick="appendValue('6')">6</button>
+                <button class="operator" onclick="appendValue('-')">-</button>
+                
+                <button onclick="appendValue('1')">1</button>
+                <button onclick="appendValue('2')">2</button>
+                <button onclick="appendValue('3')">3</button>
+                <button class="equal" style="grid-row: span 2; height: 100%;" onclick="triggerEqualPaywall()">=</button>
+                
+                <button onclick="appendValue('0')" style="grid-column: span 2;">0</button>
+                <button onclick="appendValue('.')">.</button>
+            </div>
+            <div class="expansion-panel" id="premiumPanel">
+                <button class="operator" onclick="appendValue('(')">(</button>
+                <button class="operator" onclick="appendValue(')')">)</button>
+                <button class="operator" onclick="appendMath('sqrt')">√</button>
+                <button class="operator" onclick="appendMath('pow')">xʸ</button>
+                <button class="operator" onclick="appendMath('sin')">sin</button>
+                <button class="operator" onclick="appendMath('cos')">cos</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="paywallModal">
+        <div class="modal">
+            <h2 id="modalTitle">Checkout Pass</h2>
+            <p id="modalDescription">Select configuration preferences to process math parameters.</p>
+            <div class="plan-selectors">
+                <div class="plan-option selected" id="optSingle" onclick="selectPlan('single')">
+                    <div><input type="radio" id="radSingle" name="plan" checked><span id="labelSingle">Single Equation Pass</span></div>
+                    <span id="priceSingle">₹100</span>
+                </div>
+                <div class="plan-option" id="optMonthly" onclick="selectPlan('monthly')">
+                    <div><input type="radio" id="radMonthly" name="plan"><span>Unlimited Monthly Sub</span></div>
+                    <span>₹1,500</span>
+                </div>
+            </div>
+            <div class="pricing-box"><div class="total-price"><span>Total Due:</span><span id="totalDisplayAmount">₹100.00</span></div></div>
+            <form id="payForm" onsubmit="processPaymentStep(event)">
+                <div class="form-group"><label>Card Number</label><input type="text" placeholder="4532 •••• •••• ••••" required></div>
+                <div class="inline-inputs">
+                    <div class="form-group"><label>Expiry Date</label><input type="text" placeholder="MM/YY" required maxLength="5"></div>
+                    <div class="form-group"><label>CVV</label><input type="password" placeholder="•••" required maxLength="3"></div>
+                </div>
+                <button type="submit" class="pay-btn">Secure Pay via BladePay</button>
+                <span class="parody-disclaimer">this is a parody. do not enter your real info</span>
+            </form>
+        </div>
+    </div>
+
+    <div class="bladepay-overlay" id="bladePayGateway">
+        <div class="bladepay-logo">blade<span>pay</span></div><div class="spinner"></div>
+        <p style="color: #64748b; font-weight: 500;">Processing network gateway sequence...</p>
+        <p id="bladePayAmount" style="color: #3399cc; font-weight: bold;"></p>
+    </div>
+
+    <div class="success-overlay" id="phonePeSuccess">
+        <div class="success-checkmark"><svg viewBox="0 0 50 50"><path d="M14 27 l8 8 l16 -16" /></svg></div>
+        <h1 id="successAmount">₹100</h1>
+        <p style="font-weight: bold; font-size: 1.2rem; margin-bottom: 5px;">Paid Successfully</p>
+    </div>
+
+    <div class="branding-container">
+        <a href="https://linktr.ee/itsrajvirat" target="_blank" class="linktree-btn">
+            <svg viewBox="0 0 24 24">
+                <path d="M13.511 5.854l4.242 4.242-1.414 1.414-2.828-2.828V14h-2v-5.318L8.683 11.51 7.269 10.1l4.242-4.242zM11 16h2v4h-2v-4z"/>
+            </svg>
+            Linktree
+        </a>
+        <div class="watermark">Created by Rajvirat</div>
+    </div>
+
+    <script>
+        // =========================================================
+        // LIVE APPS SCRIPT URL
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7RU7amscD74I60hAK1FOPxsCnuDmycmdWDrIRyJU0Sa_F55CJ4SqmYliPA_h35so3TA/exec";
+        // =========================================================
+
+        let display = document.getElementById('display');
+        let modal = document.getElementById('paywallModal');
+        let bladePayScreen = document.getElementById('bladePayGateway');
+        let successScreen = document.getElementById('phonePeSuccess');
+        let premiumPanel = document.getElementById('premiumPanel');
+        let calcContainer = document.getElementById('calcContainer');
+
+        let currentExpression = '';
+        let paywallReason = ''; 
+        let selectedPlanType = 'single';
+        let currentSelectedAmount = 100;
+        let isExpansionUnlocked = false;
+        
+        let pendingUser = "";
+        let pendingPass = "";
+        let loggedInUser = null;
+        let activeSubscriptionState = "None"; 
+
+        function toggleAccountDropdown() {
+            let drop = document.getElementById('accountDropdown');
+            drop.style.display = (drop.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function sendDatabaseRequest(action) {
+            let u, p;
+            if (action === 'cancel') {
+                u = loggedInUser;
+                p = "";
+                if(!confirm("Confirm subscription removal query? This modifies your database rows.")) return;
+                document.getElementById('cancelLoading').style.display = 'block';
+            } else {
+                u = document.getElementById('authUserId').value.trim();
+                p = document.getElementById('authPassword').value.trim();
+                if(!u || !p) return alert("Please fill out your parameters!");
+                document.getElementById('authLoading').style.display = 'block';
+            }
+
+            pendingUser = u;
+            pendingPass = p;
+
+            let uniqueCallbackName = "db_callback_" + Math.floor(Math.random() * 100000);
+            window[uniqueCallbackName] = function(response) {
+                handleDatabaseResponse(action, response);
+                document.getElementById('scriptTagElement').remove();
+                delete window[uniqueCallbackName];
+            };
+
+            let targetUrl = `${APPS_SCRIPT_URL}?action=${action}&userId=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&callback=${uniqueCallbackName}`;
+            
+            let oldScript = document.getElementById('scriptTagElement');
+            if(oldScript) oldScript.remove();
+
+            let script = document.createElement('script');
+            script.id = 'scriptTagElement';
+            script.src = targetUrl;
+            document.body.appendChild(script);
+        }
+
+        function handleDatabaseResponse(action, res) {
+            document.getElementById('authLoading').style.display = 'none';
+            document.getElementById('cancelLoading').style.display = 'none';
+
+            if(res.status === 'success') {
+                if (action === 'cancel') {
+                    activeSubscriptionState = "Cancelled";
+                    isExpansionUnlocked = false;
+                    premiumPanel.style.display = 'none';
+                    calcContainer.style.width = '340px';
+                    alert("Account profile modified. Access revoked.");
+                } else {
+                    loggedInUser = pendingUser;
+                    activeSubscriptionState = res.subStatus;
+                    alert(action === 'login' ? 'Welcome back! Logged in.' : 'Registration Complete!');
+                }
+                updateAuthDOM();
+            } else {
+                alert("Database reject: " + res.message);
+            }
+        }
+
+        function updateAuthDOM() {
+            if(loggedInUser) {
+                document.getElementById('loggedOutView').style.display = 'none';
+                document.getElementById('loggedInView').style.display = 'block';
+                document.getElementById('welcomeUserText').innerText = "Account: " + loggedInUser;
+                let textState = document.getElementById('subStatusText');
+                textState.innerText = activeSubscriptionState;
+                textState.style.color = activeSubscriptionState === "Active" ? "#10b981" : "#ef4444";
+            } else {
+                document.getElementById('loggedOutView').style.display = 'block';
+                document.getElementById('loggedInView').style.display = 'none';
+            }
+        }
+
+        function logOut() {
+            loggedInUser = null;
+            activeSubscriptionState = "None";
+            updateAuthDOM();
+            document.getElementById('authUserId').value = '';
+            document.getElementById('authPassword').value = '';
+        }
+
+        function appendValue(val) {
+            if (display.innerText === '0' && !isNaN(val)) currentExpression = val;
+            else currentExpression += val;
+            display.innerText = currentExpression;
+        }
+
+        function appendMath(type) {
+            if(type === 'sqrt') currentExpression += 'Math.sqrt(';
+            if(type === 'pow') currentExpression += '**';
+            if(type === 'sin') currentExpression += 'Math.sin(';
+            if(type === 'cos') currentExpression += 'Math.cos(';
+            display.innerText = currentExpression;
+        }
+
+        function clearDisplay() { currentExpression = ''; display.innerText = '0'; }
+
+        function triggerEqualPaywall() {
+            if (!currentExpression) return;
+            if(activeSubscriptionState === "Active") {
+                executeMathCalculation();
+                return;
+            }
+            paywallReason = 'equal';
+            setupModalView("Complete Equation Resolution Pass", "Choose an operational plan code to render your math results.", "Single Equation Pass", "₹100", 100);
+        }
+
+        function triggerExpansionPaywall() {
+            if(isExpansionUnlocked || activeSubscriptionState === "Active") {
+                calcContainer.style.width = '480px';
+                premiumPanel.style.display = 'grid';
+                return;
+            }
+            paywallReason = 'expansion';
+            setupModalView("Unlock Advanced Toolkit Pack", "Gain instant parsing access to brackets, trigonometry metrics, and powers.", "One-time Single Equation Use", "₹500", 500);
+        }
+
+        function setupModalView(title, desc, singleLabel, singlePrice, singleAmt) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalDescription').innerText = desc;
+            document.getElementById('labelSingle').innerText = singleLabel;
+            document.getElementById('priceSingle').innerText = singlePrice;
+            selectPlan('single');
+            modal.style.display = 'flex';
+        }
+
+        function selectPlan(planType) {
+            selectedPlanType = planType;
+            let optSingle = document.getElementById('optSingle');
+            let optMonthly = document.getElementById('optMonthly');
+
+            if (planType === 'single') {
+                optSingle.classList.add('selected');
+                optMonthly.classList.remove('selected');
+                document.getElementById('radSingle').checked = true;
+                currentSelectedAmount = (paywallReason === 'expansion') ? 500 : 100;
+            } else {
+                optMonthly.classList.add('selected');
+                optSingle.classList.remove('selected');
+                document.getElementById('radMonthly').checked = true;
+                currentSelectedAmount = 1500;
+            }
+            document.getElementById('totalDisplayAmount').innerText = "₹" + currentSelectedAmount + ".00";
+        }
+
+        function processPaymentStep(event) {
+            event.preventDefault();
+            if(selectedPlanType === 'monthly' && !loggedInUser) {
+                alert("Operational Halt: You cannot sign up for a persistent monthly package without an account. Please register or log in first.");
+                modal.style.display = 'none';
+                toggleAccountDropdown();
+                return;
+            }
+
+            modal.style.display = 'none';
+            document.getElementById('bladePayAmount').innerText = "Amount: ₹" + currentSelectedAmount + ".00";
+            bladePayScreen.style.display = 'flex';
+
+            if(selectedPlanType === 'monthly' && loggedInUser) {
+                let activePass = pendingPass || document.getElementById('authPassword').value.trim();
+                
+                let uniqueCallbackName = "db_callback_" + Math.floor(Math.random() * 100000);
+                window[uniqueCallbackName] = function(response) {
+                    if(response.status === 'success') {
+                        activeSubscriptionState = "Active";
+                        updateAuthDOM();
+                    }
+                    document.getElementById('scriptTagElement').remove();
+                    delete window[uniqueCallbackName];
+                };
+                let targetUrl = `${APPS_SCRIPT_URL}?action=register&userId=${encodeURIComponent(loggedInUser)}&password=${encodeURIComponent(activePass)}&callback=${uniqueCallbackName}`;
+                let script = document.createElement('script');
+                script.id = 'scriptTagElement';
+                script.src = targetUrl;
+                document.body.appendChild(script);
+            }
+
+            setTimeout(() => {
+                bladePayScreen.style.display = 'none';
+                showPhonePeSuccess();
+            }, 5000);
+        }
+
+        function showPhonePeSuccess() {
+            document.getElementById('successAmount').innerText = "₹" + currentSelectedAmount;
+            successScreen.style.display = 'flex';
+
+            setTimeout(() => {
+                successScreen.style.display = 'none';
+                if (paywallReason === 'equal' || selectedPlanType === 'monthly') {
+                    executeMathCalculation();
+                    if(isExpansionUnlocked && selectedPlanType === 'single') {
+                        isExpansionUnlocked = false;
+                        premiumPanel.style.display = 'none';
+                        calcContainer.style.width = '340px';
+                    }
+                } else if (paywallReason === 'expansion') {
+                    isExpansionUnlocked = (selectedPlanType === 'single');
+                    calcContainer.style.width = '480px';
+                    premiumPanel.style.display = 'grid';
+                }
+                document.getElementById('payForm').reset();
+            }, 2500);
+        }
+
+        function executeMathCalculation() {
+            try {
+                let result = eval(currentExpression);
+                display.innerText = result;
+                currentExpression = result.toString();
+            } catch (error) {
+                display.innerText = 'Error';
+                currentExpression = '';
+            }
+        }
+    </script>
+</body>
+</html>
